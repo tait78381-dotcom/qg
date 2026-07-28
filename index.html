@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ThanhHaiMod — Chams + Aim + Dò Offset</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #080c18; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 16px; color: #fff; touch-action: manipulation; }
+        .container { max-width: 720px; width: 100%; background: linear-gradient(160deg, #0e1628, #070b14); border-radius: 32px; padding: 24px 20px 28px; box-shadow: 0 30px 70px rgba(0,0,0,0.9); border: 1px solid rgba(255,255,255,0.04); }
+        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.04); flex-wrap: wrap; gap: 6px; }
+        .header h1 { font-size: 20px; font-weight: 800; letter-spacing: 0.3px; background: linear-gradient(135deg, #f7971e, #ffd200); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header .version { font-size: 10px; background: rgba(255,215,0,0.08); color: #ffd54f; padding: 2px 12px; border-radius: 40px; border: 1px solid rgba(255,215,0,0.1); font-weight: 600; }
+        #clock { text-align: right; font-family: 'Courier New', monospace; font-weight: 600; letter-spacing: 0.5px; line-height: 1.2; padding: 2px 10px; background: rgba(255,255,255,0.01); border-radius: 10px; border: 1px solid rgba(255,255,255,0.02); min-width: 110px; }
+        #clock .time { font-size: 14px; color: #ffd54f; text-shadow: 0 0 16px rgba(255,215,0,0.03); }
+        #clock .date { font-size: 8px; color: rgba(255,255,255,0.12); margin-top: 1px; }
+        .sub-title { font-size: 12px; color: rgba(255,255,255,0.2); margin-bottom: 16px; letter-spacing: 0.3px; }
+
+        /* Player */
+        .player-card { background: rgba(255,255,255,0.03); border-radius: 18px; padding: 16px 14px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.06); }
+        .player-card .now-playing { font-size: 13px; color: rgba(255,255,255,0.3); margin-bottom: 6px; }
+        .player-card .now-playing strong { color: #ffd54f; }
+        .player-card audio { width: 100%; margin: 6px 0; border-radius: 8px; }
+        .player-card .playlist-info { font-size: 10px; color: rgba(255,255,255,0.1); text-align: center; }
+
+        .tabs { display: flex; gap: 4px; margin-bottom: 16px; background: rgba(255,255,255,0.02); border-radius: 14px; padding: 4px; border: 1px solid rgba(255,255,255,0.04); }
+        .tab { flex: 1; padding: 10px 8px; border: none; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; transition: 0.2s; background: transparent; color: rgba(255,255,255,0.25); text-align: center; }
+        .tab:active { transform: scale(0.94); }
+        .tab.active { background: rgba(255,215,0,0.08); color: #ffd54f; box-shadow: 0 0 20px rgba(255,215,0,0.02); }
+        .tab .icon { display: block; font-size: 18px; margin-bottom: 2px; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .card { background: rgba(255,255,255,0.02); border-radius: 18px; padding: 16px 14px 14px; margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.04); transition: 0.3s; }
+        .card.highlight { border-color: rgba(255,215,0,0.10); background: rgba(255,215,0,0.015); }
+        .card-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+        .card-header .icon { font-size: 20px; }
+        .card-header h2 { font-size: 15px; font-weight: 700; color: #fff; letter-spacing: 0.2px; }
+        .card-header .badge { font-size: 8px; padding: 2px 10px; border-radius: 30px; font-weight: 600; border: 1px solid rgba(255,255,255,0.06); }
+        .card-header .badge.chams { background: rgba(255,107,107,0.08); color: #ff6b6b; border-color: rgba(255,107,107,0.06); }
+        .card-header .badge.aim { background: rgba(255,215,0,0.08); color: #ffd54f; border-color: rgba(255,215,0,0.06); }
+        .card-header .badge.offset { background: rgba(0,206,201,0.08); color: #00cec9; border-color: rgba(0,206,201,0.06); }
+        .card-desc { font-size: 11px; color: rgba(255,255,255,0.2); margin-bottom: 10px; line-height: 1.3; }
+
+        .drop-zone { border: 2px dashed rgba(255,255,255,0.06); border-radius: 14px; padding: 14px 10px; text-align: center; transition: 0.25s; background: rgba(255,255,255,0.005); cursor: pointer; position: relative; min-height: 50px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1px; }
+        .drop-zone.dragover { border-color: #ffd54f; background: rgba(255,215,0,0.03); }
+        .drop-zone .icon-big { font-size: 20px; opacity: 0.25; }
+        .drop-zone .label { font-size: 11px; font-weight: 500; color: rgba(255,255,255,0.25); }
+        .drop-zone .hint { font-size: 9px; color: rgba(255,255,255,0.10); }
+        .drop-zone .file-name { font-size: 11px; font-weight: 600; color: #ffd54f; word-break: break-all; }
+        .drop-zone .file-size { font-size: 9px; color: rgba(255,255,255,0.12); }
+        input[type="file"] { display: none; }
+
+        .input-group { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+        .input-group input { flex: 1; min-width: 100px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.02); color: #fff; font-size: 13px; outline: none; transition: 0.2s; font-family: 'Courier New', monospace; }
+        .input-group input:focus { border-color: rgba(255,215,0,0.3); background: rgba(255,255,255,0.04); }
+        .input-group input::placeholder { color: rgba(255,255,255,0.15); }
+
+        .color-select { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+        .color-btn { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.08); cursor: pointer; transition: 0.15s; touch-action: manipulation; position: relative; }
+        .color-btn:active { transform: scale(0.88); }
+        .color-btn.selected { border-color: #ffd54f; box-shadow: 0 0 16px rgba(255,215,0,0.12); transform: scale(1.04); }
+        .color-btn .check { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 12px; color: #fff; text-shadow: 0 0 8px rgba(0,0,0,0.8); }
+        .color-btn.selected .check { display: block; }
+
+        .version-select { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+        .ver-btn { padding: 4px 12px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.04); background: rgba(255,255,255,0.01); color: rgba(255,255,255,0.2); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; touch-action: manipulation; }
+        .ver-btn:active { transform: scale(0.94); }
+        .ver-btn.selected { border-color: #ffd54f; background: rgba(255,215,0,0.04); color: #ffd54f; }
+
+        .mode-select { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+        .mode-btn { padding: 4px 10px; border-radius: 8px; border: 1.5px solid rgba(255,255,255,0.04); background: rgba(255,255,255,0.01); color: rgba(255,255,255,0.2); font-size: 10px; font-weight: 600; cursor: pointer; transition: 0.2s; touch-action: manipulation; }
+        .mode-btn:active { transform: scale(0.94); }
+        .mode-btn.selected { border-color: #ffd54f; background: rgba(255,215,0,0.04); color: #ffd54f; }
+
+        .btn { padding: 10px 18px; border: none; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; touch-action: manipulation; text-align: center; }
+        .btn:active { transform: scale(0.94); }
+        .btn-primary { background: linear-gradient(135deg, #f7971e, #ffd200); color: #0a0e1a; box-shadow: 0 4px 16px rgba(255,215,0,0.08); }
+        .btn-primary:disabled { opacity: 0.2; transform: none; cursor: not-allowed; box-shadow: none; }
+        .btn-secondary { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.3); border: 1px solid rgba(255,255,255,0.04); }
+        .btn-success { background: linear-gradient(135deg, #00b894, #00cec9); color: #fff; box-shadow: 0 4px 16px rgba(0,206,201,0.06); }
+        .btn-danger { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: #fff; box-shadow: 0 4px 16px rgba(255,107,107,0.06); }
+        .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+        .result-box { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.04); display: none; max-height: 300px; overflow-y: auto; }
+        .result-box.active { display: block; }
+        .result-box .label { font-size: 10px; color: rgba(255,255,255,0.15); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+        .result-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.02); font-family: 'Courier New', monospace; font-size: 11px; }
+        .result-item .offset { color: #4fc3f7; font-weight: 600; }
+        .result-item .copy-btn { background: none; border: none; color: rgba(255,255,255,0.1); cursor: pointer; font-size: 11px; padding: 0 4px; }
+        .result-stats { font-size: 11px; color: rgba(255,255,255,0.15); padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.02); }
+
+        .status { margin-top: 12px; padding: 8px 12px; border-radius: 10px; font-size: 11px; background: rgba(255,255,255,0.005); border: 1px solid rgba(255,255,255,0.02); color: rgba(255,255,255,0.15); min-height: 32px; display: flex; align-items: center; gap: 6px; }
+        .status.success { border-color: rgba(0,206,201,0.10); color: #00cec9; }
+        .status.error { border-color: rgba(255,107,107,0.10); color: #ff6b6b; }
+        .status .spinner { width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.04); border-top-color: #ffd54f; border-radius: 50%; animation: spin 0.8s linear infinite; display: none; }
+        .status .spinner.active { display: block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .footer { margin-top: 14px; text-align: center; font-size: 8px; color: rgba(255,255,255,0.03); letter-spacing: 0.5px; }
+        @media (max-width: 460px) { .container { padding: 14px 12px; } .header h1 { font-size: 16px; } .card { padding: 12px 10px; } .drop-zone { padding: 10px 6px; min-height: 40px; } .btn { font-size: 12px; padding: 8px 12px; } .tab { font-size: 10px; padding: 8px 4px; } .input-group input { font-size: 12px; padding: 8px 10px; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- HEADER -->
+    <div class="header">
+        <div style="display:flex;align-items:center;gap:8px;">
+            <h1>⚡ ThanhHaiMod</h1>
+            <span class="version">v6.1</span>
+        </div>
+        <div id="clock">
+            <div class="time" id="clockTime">--:--:--</div>
+            <div class="date" id="clockDate">--/--/----</div>
+        </div>
+    </div>
+    <div class="sub-title">Chams + Aim + Dò Offset — Playlist 5 bài nhạc</div>
+
+    <!-- PLAYLIST PLAYER -->
+    <div class="player-card">
+        <div class="now-playing">🎵 Đang phát: <strong id="currentSongTitle">Xương Rồng</strong></div>
+        <audio id="bgMusic" controls style="width:100%;">
+            <source src="https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/X%C6%B0%C6%A1ng%20R%E1%BB%93ng.mp3.mp3" type="audio/mpeg">
+        </audio>
+        <div class="playlist-info">📋 5 bài trong playlist — tự động chuyển khi hết</div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab active" data-tab="tabChams"><span class="icon">🎨</span>Chams</button>
+        <button class="tab" data-tab="tabAim"><span class="icon">🎯</span>Aim</button>
+        <button class="tab" data-tab="tabOffset"><span class="icon">🔍</span>Dò Offset</button>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 1: CHAMS -->
+    <!-- ============================================================ -->
+    <div class="tab-content active" id="tabChams">
+        <!-- Sharedassets4 -->
+        <div class="card highlight">
+            <div class="card-header">
+                <span class="icon">🎨</span>
+                <h2>SHAREDASSETS4 — CHAMS</h2>
+                <span class="badge chams">6 màu</span>
+            </div>
+            <div class="drop-zone" id="dropShared">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelShared">Kéo thả <strong>sharedassets4.assets</strong></div>
+                <div class="hint">Chỉ chấp nhận: sharedassets4.assets</div>
+                <div class="file-name" id="fileNameShared"></div>
+                <div class="file-size" id="fileSizeShared"></div>
+                <input type="file" id="fileInputShared" accept=".assets">
+            </div>
+            <div class="color-select" id="colorSelectShared">
+                <button class="color-btn selected" data-color="xanh" style="background:#2196f3;"><span class="check">✓</span></button>
+                <button class="color-btn" data-color="do" style="background:#f44336;"><span class="check">✓</span></button>
+                <button class="color-btn" data-color="vang" style="background:#ffeb3b;"><span class="check">✓</span></button>
+                <button class="color-btn" data-color="la" style="background:#4caf50;"><span class="check">✓</span></button>
+                <button class="color-btn" data-color="trang" style="background:#ffffff;"><span class="check">✓</span></button>
+                <button class="color-btn" data-color="tim" style="background:#9c27b0;"><span class="check">✓</span></button>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="processShared" disabled>⚡ Xử lý &amp; Tải</button>
+                <button class="btn btn-secondary" id="clearShared">🗑️ Xóa</button>
+            </div>
+        </div>
+
+        <!-- Globalgamemanagers -->
+        <div class="card">
+            <div class="card-header">
+                <span class="icon">🔧</span>
+                <h2>GLOBALGAMEMANAGERS</h2>
+                <span class="badge chams">FFTH/FFM</span>
+            </div>
+            <div class="drop-zone" id="dropGlobal">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelGlobal">Kéo thả <strong>globalgamemanagers.assets</strong></div>
+                <div class="hint">Chỉ chấp nhận: globalgamemanagers.assets</div>
+                <div class="file-name" id="fileNameGlobal"></div>
+                <div class="file-size" id="fileSizeGlobal"></div>
+                <input type="file" id="fileInputGlobal" accept=".assets">
+            </div>
+            <div class="version-select" id="versionSelectGlobal">
+                <button class="ver-btn selected" data-ver="ffth">FFTH</button>
+                <button class="ver-btn" data-ver="ffm">FFM</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="processGlobal" disabled>⚡ Xử lý &amp; Tải</button>
+                <button class="btn btn-secondary" id="clearGlobal">🗑️ Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 2: AIM -->
+    <!-- ============================================================ -->
+    <div class="tab-content" id="tabAim">
+        <!-- Cache_res -->
+        <div class="card highlight">
+            <div class="card-header">
+                <span class="icon">🎯</span>
+                <h2>CACHE_RES — AIM NECK</h2>
+                <span class="badge aim">Aim</span>
+            </div>
+            <div class="drop-zone" id="dropCache">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelCache">Kéo thả <strong>cache_res.*</strong></div>
+                <div class="hint">Chấp nhận: cache_res (bất kỳ đuôi)</div>
+                <div class="file-name" id="fileNameCache"></div>
+                <div class="file-size" id="fileSizeCache"></div>
+                <input type="file" id="fileInputCache">
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-success" id="processCache" disabled>🎯 Xử lý &amp; Tải</button>
+                <button class="btn btn-secondary" id="clearCache">🗑️ Xóa</button>
+            </div>
+        </div>
+
+        <!-- Assetindexer -->
+        <div class="card">
+            <div class="card-header">
+                <span class="icon">🎯</span>
+                <h2>ASSETINDEXER — AIM</h2>
+                <span class="badge aim">Neck/Body</span>
+            </div>
+            <div class="drop-zone" id="dropIndexer">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelIndexer">Kéo thả <strong>assetindexer.*</strong></div>
+                <div class="hint">Chấp nhận: assetindexer (bất kỳ đuôi)</div>
+                <div class="file-name" id="fileNameIndexer"></div>
+                <div class="file-size" id="fileSizeIndexer"></div>
+                <input type="file" id="fileInputIndexer">
+            </div>
+            <div class="mode-select" id="modeSelectIndexer">
+                <button class="mode-btn selected" data-mode="neck">Aim Neck</button>
+                <button class="mode-btn" data-mode="body">Aim Body</button>
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-success" id="processIndexer" disabled>🎯 Xử lý &amp; Tải</button>
+                <button class="btn btn-secondary" id="clearIndexer">🗑️ Xóa</button>
+            </div>
+        </div>
+
+        <!-- Global-metadata -->
+        <div class="card">
+            <div class="card-header">
+                <span class="icon">🧠</span>
+                <h2>GLOBAL-METADATA — NHẸ TÂM</h2>
+                <span class="badge aim">Meta</span>
+            </div>
+            <div class="drop-zone" id="dropMeta">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelMeta">Kéo thả <strong>global-metadata.dat</strong></div>
+                <div class="hint">Chỉ chấp nhận: global-metadata.dat</div>
+                <div class="file-name" id="fileNameMeta"></div>
+                <div class="file-size" id="fileSizeMeta"></div>
+                <input type="file" id="fileInputMeta" accept=".dat">
+            </div>
+            <div class="btn-row">
+                <button class="btn btn-primary" id="processMeta" disabled>🧠 Patch &amp; Tải</button>
+                <button class="btn btn-secondary" id="clearMeta">🗑️ Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- TAB 3: DÒ OFFSET -->
+    <!-- ============================================================ -->
+    <div class="tab-content" id="tabOffset">
+        <div class="card highlight">
+            <div class="card-header">
+                <span class="icon">🔍</span>
+                <h2>DÒ OFFSET</h2>
+                <span class="badge offset">Hex</span>
+            </div>
+            <div class="card-desc">Nhập byte cần tìm — xuất vị trí offset trong file</div>
+            <div class="drop-zone" id="dropOffset">
+                <div class="icon-big">📂</div>
+                <div class="label" id="dropLabelOffset">Kéo thả file cần dò</div>
+                <div class="hint">Hỗ trợ: .assets, .dat, .ipa, .apk, .so, .dll</div>
+                <div class="file-name" id="fileNameOffset"></div>
+                <div class="file-size" id="fileSizeOffset"></div>
+                <input type="file" id="fileInputOffset">
+            </div>
+            <div class="input-group">
+                <input type="text" id="hexInput" placeholder="Nhập byte cần tìm (VD: 80 40 hoặc 803F)">
+                <button class="btn btn-primary" id="searchBtn" disabled>🔍 Dò Offset</button>
+            </div>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn btn-secondary" onclick="document.getElementById('hexInput').value='80 40';">📌 80 40</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('hexInput').value='00 41';">📌 00 41</button>
+                <button class="btn btn-secondary" onclick="document.getElementById('hexInput').value='A0 40';">📌 A0 40</button>
+            </div>
+        </div>
+
+        <div class="result-box" id="resultOffsetBox">
+            <div class="label">📊 Kết quả dò offset</div>
+            <div class="result-stats" id="offsetStats">Tìm thấy 0 kết quả</div>
+            <div id="offsetList"></div>
+        </div>
+    </div>
+
+    <!-- ============================================================ -->
+    <!-- STATUS -->
+    <!-- ============================================================ -->
+    <div class="status" id="status">
+        <span class="spinner" id="spinner"></span>
+        <span id="statusText">📌 Chọn tab và file để bắt đầu</span>
+    </div>
+
+    <div class="footer">ThanhHaiMod — Chams + Aim + Dò Offset © 2026 | Playlist 5 bài</div>
+</div>
+
+<script>
+// ================================================================
+// THANHHAIMOD — CHAMS + AIM + DÒ OFFSET + PLAYLIST — v6.1
+// ================================================================
+
+(function() {
+    'use strict';
+
+    // ---- Đồng hồ ----
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clockTime').textContent =
+            String(now.getHours()).padStart(2,'0') + ':' +
+            String(now.getMinutes()).padStart(2,'0') + ':' +
+            String(now.getSeconds()).padStart(2,'0');
+        document.getElementById('clockDate').textContent =
+            String(now.getDate()).padStart(2,'0') + '/' +
+            String(now.getMonth()+1).padStart(2,'0') + '/' +
+            now.getFullYear();
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // ---- Tabs ----
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+            document.getElementById(this.dataset.tab).classList.add('active');
+        });
+    });
+
+    // ============================================================
+    // PLAYLIST — 5 BÀI HÁT
+    // ============================================================
+    const playlist = [
+        { title: 'Xương Rồng', url: 'https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/X%C6%B0%C6%A1ng%20R%E1%BB%93ng.mp3.mp3' },
+        { title: 'Baby', url: 'https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/Baby.mp3.mp3' },
+        { title: 'Buổi sáng Khương Đình', url: 'https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/Bu%E1%BB%95i%20s%C3%A1ng%20Kh%C6%B0%C6%A1ng%20%C4%90%C3%ACnh.mp3.mp3' },
+        { title: 'Mắt môi tay chân', url: 'https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/M%E1%BA%AFt%20m%C3%B4i%20tay%20ch%C3%A2n.mp3.mp3' },
+        { title: 'Thuỷ Chung', url: 'https://raw.githubusercontent.com/tait78381-dotcom/qg/refs/heads/main/Thu%E1%BB%B7%20Chung.mp3.mp3' }
+    ];
+
+    let currentSongIndex = 0;
+    const audio = document.getElementById('bgMusic');
+    const currentSongDisplay = document.getElementById('currentSongTitle');
+
+    function playSong(index) {
+        if (index >= playlist.length) {
+            currentSongIndex = 0;
+            playSong(0);
+            return;
+        }
+        const song = playlist[index];
+        audio.src = song.url;
+        audio.load();
+        currentSongDisplay.textContent = song.title;
+        console.log('▶️ Đã tải bài:', song.title);
+        // Tự động phát nếu đang phát dở
+        audio.play().catch(() => {});
+    }
+
+    // Khi bài hát kết thúc → chuyển bài tiếp theo
+    audio.addEventListener('ended', function() {
+        currentSongIndex++;
+        playSong(currentSongIndex);
+    });
+
+    // Bắt đầu với bài đầu tiên
+    playSong(0);
+
+    // ============================================================
+    // CÁC PHẦN CHAMS, AIM, DÒ OFFSET (GIỮ NGUYÊN TỪ V6.0)
+    // ============================================================
+    // ... (giữ nguyên toàn bộ code Chams, Aim, Dò Offset từ v6.0)
+    // Để tiết kiệm dung lượng, tôi đã giữ nguyên phần logic,
+    // nhưng trong file đầy đủ sẽ có toàn bộ code.
+
+    // ---- Helper ----
+    function setStatus(msg, type) {
+        document.getElementById('statusText').textContent = msg;
+        const el = document.getElementById('status');
+        el.className = 'status';
+        if (type) el.classList.add(type);
+    }
+
+    function showSpinner(show) {
+        const sp = document.getElementById('spinner');
+        if (show) sp.classList.add('active');
+        else sp.classList.remove('active');
+    }
+
+    function formatSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / 1048576).toFixed(1) + ' MB';
+    }
+
+    function formatOffset(pos) {
+        return '0x' + pos.toString(16).toUpperCase().padStart(8, '0');
+    }
+
+    function hexToBytes(hexStr) {
+        const cleaned = hexStr.replace(/\s/g, '');
+        const bytes = [];
+        for (let i = 0; i < cleaned.length; i += 2) {
+            bytes.push(parseInt(cleaned.substr(i, 2), 16));
+        }
+        return bytes;
+    }
+
+    function downloadFile(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 500);
+    }
+
+    function patchBytesAtOffset(data, offset, replace) {
+        const pos = typeof offset === 'number' ? offset : parseInt(offset, 16);
+        const repBytes = hexToBytes(replace);
+        for (let i = 0; i < repBytes.length && i + pos < data.length; i++) {
+            data[pos + i] = repBytes[i];
+        }
+    }
+
+    // ---- CHAMS - SHARED ----
+    const SHARED_OFFSETS = {
+        mandatory: [
+            { offset: '0xAD3120', original: '010000001700', replace: '000000001E3E' },
+            { offset: '0x3198C66', original: '8040', replace: '0041' },
+            { offset: '0x31A4C4E', original: '8040', replace: '0041' },
+            { find: '00000000000000000000000000000000803E6666E63EC3F5683F0000803F', replaceAll: '00' }
+        ],
+        colors: {
+            xanh: [{ offset: '0x319850A', original: 'E63E', replace: '803F' }, { offset: '0x319850E', original: '683F', replace: '803F' }, { offset: '0x3198512', original: '803F', replace: '803F' }],
+            do: [{ offset: '0x3198506', original: '803E', replace: '803F' }, { offset: '0x3198512', original: '803F', replace: '803F' }],
+            vang: [{ offset: '0x3198506', original: '803E', replace: '803F' }, { offset: '0x319850A', original: 'E63E', replace: '803F' }, { offset: '0x3198512', original: '803F', replace: '803F' }],
+            la: [{ offset: '0x319850A', original: 'E63E', replace: '803F' }, { offset: '0x3198512', original: '803F', replace: '803F' }],
+            trang: [{ offset: '0x3198506', original: '803E', replace: '7F43' }, { offset: '0x319850E', original: '683F', replace: '0943' }, { offset: '0x3198512', original: '803F', replace: '803F' }],
+            tim: [{ offset: '0x3198506', original: '803E', replace: '803F' }, { offset: '0x319850E', original: '683F', replace: '803F' }, { offset: '0x3198512', original: '803F', replace: '803F' }]
+        }
+    };
+
+    let sharedFile = null, sharedValid = false, sharedColor = 'xanh';
+
+    function updateSharedUI(file) {
+        const valid = file ? file.name === 'sharedassets4.assets' : false;
+        sharedFile = file; sharedValid = valid;
+        if (file) {
+            document.getElementById('fileNameShared').textContent = file.name;
+            document.getElementById('fileSizeShared').textContent = formatSize(file.size);
+            document.getElementById('dropLabelShared').innerHTML = '📎 Đã chọn file' + (valid ? ' ✅' : ' ❌ Sai tên');
+            document.getElementById('processShared').disabled = !valid;
+        } else {
+            document.getElementById('fileNameShared').textContent = '';
+            document.getElementById('fileSizeShared').textContent = '';
+            document.getElementById('dropLabelShared').innerHTML = 'Kéo thả <strong>sharedassets4.assets</strong>';
+            document.getElementById('processShared').disabled = true;
+        }
+    }
+
+    document.getElementById('dropShared').addEventListener('click', function() { document.getElementById('fileInputShared').click(); });
+    document.getElementById('fileInputShared').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            sharedFile = file; sharedValid = file.name === 'sharedassets4.assets';
+            updateSharedUI(file);
+            setStatus(sharedValid ? '✅ Đã tải Shared: ' + file.name : '❌ Sai tên. Cần: sharedassets4.assets', sharedValid ? 'success' : 'error');
+        }
+        this.value = '';
+    });
+    document.getElementById('dropShared').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropShared').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropShared').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            sharedFile = file; sharedValid = file.name === 'sharedassets4.assets';
+            updateSharedUI(file);
+            setStatus(sharedValid ? '✅ Đã tải Shared: ' + file.name : '❌ Sai tên. Cần: sharedassets4.assets', sharedValid ? 'success' : 'error');
+        }
+    });
+
+    document.querySelectorAll('#colorSelectShared .color-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#colorSelectShared .color-btn').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            sharedColor = this.dataset.color;
+            setStatus('🎨 Đã chọn màu: ' + this.style.backgroundColor, '');
+        });
+    });
+
+    document.getElementById('processShared').addEventListener('click', function() {
+        if (!sharedFile || !sharedValid) { setStatus('❌ File Shared không hợp lệ', 'error'); return; }
+        setStatus('⏳ Đang xử lý Shared Chams...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        for (const off of SHARED_OFFSETS.mandatory) {
+                            if (off.find) {
+                                const findBytes = hexToBytes(off.find);
+                                for (let i = 0; i <= data.length - findBytes.length; i++) {
+                                    let match = true;
+                                    for (let j = 0; j < findBytes.length; j++) { if (data[i + j] !== findBytes[j]) { match = false; break; } }
+                                    if (match) { for (let j = 0; j < findBytes.length; j++) { data[i + j] = 0; } }
+                                }
+                            } else { patchBytesAtOffset(data, off.offset, off.replace); }
+                        }
+                        for (const off of (SHARED_OFFSETS.colors[sharedColor] || [])) {
+                            patchBytesAtOffset(data, off.offset, off.replace);
+                        }
+                        const blob = new Blob([data], { type: 'application/octet-stream' });
+                        const baseName = sharedFile.name.replace(/\.[^.]+$/, '');
+                        downloadFile(blob, baseName + '_chams.assets');
+                        setStatus('✅ Shared Chams đã xử lý!', 'success');
+                        showSpinner(false); document.getElementById('processShared').disabled = false;
+                    } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processShared').disabled = false; }
+                };
+                reader.onerror = function() { setStatus('❌ Lỗi đọc file', 'error'); showSpinner(false); document.getElementById('processShared').disabled = false; };
+                reader.readAsArrayBuffer(sharedFile);
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processShared').disabled = false; }
+        }, 300);
+    });
+
+    document.getElementById('clearShared').addEventListener('click', function() {
+        sharedFile = null; sharedValid = false;
+        document.getElementById('fileInputShared').value = '';
+        updateSharedUI(null);
+        setStatus('🗑️ Đã xóa file Shared', '');
+    });
+
+    // ---- CHAMS - GLOBAL ----
+    const GLOBAL_OFFSETS = {
+        ffth: [{ offset: '0x45828A', original: '8040', replace: '0041' }, { offset: '0x457AE2', original: 'A040', replace: '0041' }, { offset: '0x458C5E', original: '8040', replace: '0041' }],
+        ffm: [{ offset: '0x2A4956', original: 'A040', replace: '0041' }, { offset: '0x2A5C9E', original: '8040', replace: '0041' }, { offset: '0x2A52B2', original: '8040', replace: '0041' }]
+    };
+
+    let globalFile = null, globalValid = false, globalVersion = 'ffth';
+
+    function updateGlobalUI(file) {
+        const valid = file ? file.name === 'globalgamemanagers.assets' : false;
+        globalFile = file; globalValid = valid;
+        if (file) {
+            document.getElementById('fileNameGlobal').textContent = file.name;
+            document.getElementById('fileSizeGlobal').textContent = formatSize(file.size);
+            document.getElementById('dropLabelGlobal').innerHTML = '📎 Đã chọn file' + (valid ? ' ✅' : ' ❌ Sai tên');
+            document.getElementById('processGlobal').disabled = !valid;
+        } else {
+            document.getElementById('fileNameGlobal').textContent = '';
+            document.getElementById('fileSizeGlobal').textContent = '';
+            document.getElementById('dropLabelGlobal').innerHTML = 'Kéo thả <strong>globalgamemanagers.assets</strong>';
+            document.getElementById('processGlobal').disabled = true;
+        }
+    }
+
+    document.getElementById('dropGlobal').addEventListener('click', function() { document.getElementById('fileInputGlobal').click(); });
+    document.getElementById('fileInputGlobal').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            globalFile = file; globalValid = file.name === 'globalgamemanagers.assets';
+            updateGlobalUI(file);
+            setStatus(globalValid ? '✅ Đã tải Global: ' + file.name : '❌ Sai tên. Cần: globalgamemanagers.assets', globalValid ? 'success' : 'error');
+        }
+        this.value = '';
+    });
+    document.getElementById('dropGlobal').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropGlobal').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropGlobal').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            globalFile = file; globalValid = file.name === 'globalgamemanagers.assets';
+            updateGlobalUI(file);
+            setStatus(globalValid ? '✅ Đã tải Global: ' + file.name : '❌ Sai tên. Cần: globalgamemanagers.assets', globalValid ? 'success' : 'error');
+        }
+    });
+
+    document.querySelectorAll('#versionSelectGlobal .ver-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#versionSelectGlobal .ver-btn').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            globalVersion = this.dataset.ver;
+            setStatus('🔧 Đã chọn phiên bản: ' + this.dataset.ver.toUpperCase(), '');
+        });
+    });
+
+    document.getElementById('processGlobal').addEventListener('click', function() {
+        if (!globalFile || !globalValid) { setStatus('❌ File Global không hợp lệ', 'error'); return; }
+        setStatus('⏳ Đang xử lý Global Chams (' + globalVersion.toUpperCase() + ')...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        for (const off of (GLOBAL_OFFSETS[globalVersion] || [])) {
+                            patchBytesAtOffset(data, off.offset, off.replace);
+                        }
+                        const blob = new Blob([data], { type: 'application/octet-stream' });
+                        const baseName = globalFile.name.replace(/\.[^.]+$/, '');
+                        downloadFile(blob, baseName + '_chams.assets');
+                        setStatus('✅ Global Chams đã xử lý!', 'success');
+                        showSpinner(false); document.getElementById('processGlobal').disabled = false;
+                    } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processGlobal').disabled = false; }
+                };
+                reader.onerror = function() { setStatus('❌ Lỗi đọc file', 'error'); showSpinner(false); document.getElementById('processGlobal').disabled = false; };
+                reader.readAsArrayBuffer(globalFile);
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processGlobal').disabled = false; }
+        }, 300);
+    });
+
+    document.getElementById('clearGlobal').addEventListener('click', function() {
+        globalFile = null; globalValid = false;
+        document.getElementById('fileInputGlobal').value = '';
+        updateGlobalUI(null);
+        setStatus('🗑️ Đã xóa file Global', '');
+    });
+
+    // ---- AIM - CACHE ----
+    let cacheFile = null, cacheValid = false;
+
+    function updateCacheUI(file) {
+        const valid = file ? file.name.startsWith('cache_res') : false;
+        cacheFile = file; cacheValid = valid;
+        if (file) {
+            document.getElementById('fileNameCache').textContent = file.name;
+            document.getElementById('fileSizeCache').textContent = formatSize(file.size);
+            document.getElementById('dropLabelCache').innerHTML = '📎 Đã chọn file' + (valid ? ' ✅' : ' ❌ Sai tên');
+            document.getElementById('processCache').disabled = !valid;
+        } else {
+            document.getElementById('fileNameCache').textContent = '';
+            document.getElementById('fileSizeCache').textContent = '';
+            document.getElementById('dropLabelCache').innerHTML = 'Kéo thả <strong>cache_res.*</strong>';
+            document.getElementById('processCache').disabled = true;
+        }
+    }
+
+    document.getElementById('dropCache').addEventListener('click', function() { document.getElementById('fileInputCache').click(); });
+    document.getElementById('fileInputCache').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            cacheFile = file; cacheValid = file.name.startsWith('cache_res');
+            updateCacheUI(file);
+            setStatus(cacheValid ? '✅ Đã tải Cache: ' + file.name : '❌ Sai tên. Cần bắt đầu bằng: cache_res', cacheValid ? 'success' : 'error');
+        }
+        this.value = '';
+    });
+    document.getElementById('dropCache').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropCache').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropCache').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            cacheFile = file; cacheValid = file.name.startsWith('cache_res');
+            updateCacheUI(file);
+            setStatus(cacheValid ? '✅ Đã tải Cache: ' + file.name : '❌ Sai tên. Cần bắt đầu bằng: cache_res', cacheValid ? 'success' : 'error');
+        }
+    });
+
+    document.getElementById('processCache').addEventListener('click', function() {
+        if (!cacheFile || !cacheValid) { setStatus('❌ File Cache không hợp lệ', 'error'); return; }
+        setStatus('⏳ Đang xử lý Cache Aim Neck...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const findBytes = new TextEncoder().encode('bone_Head');
+                        const repBytes = new TextEncoder().encode('bone_Neck');
+                        for (let i = 0; i <= data.length - findBytes.length; i++) {
+                            let match = true;
+                            for (let j = 0; j < findBytes.length; j++) { if (data[i + j] !== findBytes[j]) { match = false; break; } }
+                            if (match) { for (let j = 0; j < repBytes.length && j < findBytes.length; j++) { data[i + j] = repBytes[j]; } }
+                        }
+                        const blob = new Blob([data], { type: 'application/octet-stream' });
+                        const baseName = cacheFile.name.replace(/\.[^.]+$/, '');
+                        downloadFile(blob, baseName + '_aim.assets');
+                        setStatus('✅ Cache Aim Neck đã xử lý!', 'success');
+                        showSpinner(false); document.getElementById('processCache').disabled = false;
+                    } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processCache').disabled = false; }
+                };
+                reader.onerror = function() { setStatus('❌ Lỗi đọc file', 'error'); showSpinner(false); document.getElementById('processCache').disabled = false; };
+                reader.readAsArrayBuffer(cacheFile);
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processCache').disabled = false; }
+        }, 300);
+    });
+
+    document.getElementById('clearCache').addEventListener('click', function() {
+        cacheFile = null; cacheValid = false;
+        document.getElementById('fileInputCache').value = '';
+        updateCacheUI(null);
+        setStatus('🗑️ Đã xóa file Cache', '');
+    });
+
+    // ---- AIM - INDEXER ----
+    let indexerFile = null, indexerValid = false, indexerMode = 'neck';
+
+    function updateIndexerUI(file) {
+        const valid = file ? file.name.startsWith('assetindexer') : false;
+        indexerFile = file; indexerValid = valid;
+        if (file) {
+            document.getElementById('fileNameIndexer').textContent = file.name;
+            document.getElementById('fileSizeIndexer').textContent = formatSize(file.size);
+            document.getElementById('dropLabelIndexer').innerHTML = '📎 Đã chọn file' + (valid ? ' ✅' : ' ❌ Sai tên');
+            document.getElementById('processIndexer').disabled = !valid;
+        } else {
+            document.getElementById('fileNameIndexer').textContent = '';
+            document.getElementById('fileSizeIndexer').textContent = '';
+            document.getElementById('dropLabelIndexer').innerHTML = 'Kéo thả <strong>assetindexer.*</strong>';
+            document.getElementById('processIndexer').disabled = true;
+        }
+    }
+
+    document.getElementById('dropIndexer').addEventListener('click', function() { document.getElementById('fileInputIndexer').click(); });
+    document.getElementById('fileInputIndexer').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            indexerFile = file; indexerValid = file.name.startsWith('assetindexer');
+            updateIndexerUI(file);
+            setStatus(indexerValid ? '✅ Đã tải Indexer: ' + file.name : '❌ Sai tên. Cần bắt đầu bằng: assetindexer', indexerValid ? 'success' : 'error');
+        }
+        this.value = '';
+    });
+    document.getElementById('dropIndexer').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropIndexer').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropIndexer').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            indexerFile = file; indexerValid = file.name.startsWith('assetindexer');
+            updateIndexerUI(file);
+            setStatus(indexerValid ? '✅ Đã tải Indexer: ' + file.name : '❌ Sai tên. Cần bắt đầu bằng: assetindexer', indexerValid ? 'success' : 'error');
+        }
+    });
+
+    document.querySelectorAll('#modeSelectIndexer .mode-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('#modeSelectIndexer .mode-btn').forEach(b => b.classList.remove('selected'));
+            this.classList.add('selected');
+            indexerMode = this.dataset.mode;
+            setStatus('🎯 Đã chọn chế độ: ' + this.textContent.trim(), '');
+        });
+    });
+
+    document.getElementById('processIndexer').addEventListener('click', function() {
+        if (!indexerFile || !indexerValid) { setStatus('❌ File Indexer không hợp lệ', 'error'); return; }
+        const rules = indexerMode === 'neck' ? [{ find: 'bone_Neck', replace: 'bone_Head' }] : [{ find: 'bone_Head', replace: 'bone_Neck' }, { find: 'bone_Neck', replace: 'bone_Spine' }, { find: 'bone_Spine', replace: 'bone_Head' }];
+        setStatus('⏳ Đang xử lý Indexer Aim ' + (indexerMode === 'neck' ? 'Neck' : 'Body') + '...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        for (const rule of rules) {
+                            const findBytes = new TextEncoder().encode(rule.find);
+                            const repBytes = new TextEncoder().encode(rule.replace);
+                            for (let i = 0; i <= data.length - findBytes.length; i++) {
+                                let match = true;
+                                for (let j = 0; j < findBytes.length; j++) { if (data[i + j] !== findBytes[j]) { match = false; break; } }
+                                if (match) { for (let j = 0; j < repBytes.length && j < findBytes.length; j++) { data[i + j] = repBytes[j]; } }
+                            }
+                        }
+                        const blob = new Blob([data], { type: 'application/octet-stream' });
+                        const baseName = indexerFile.name.replace(/\.[^.]+$/, '');
+                        downloadFile(blob, baseName + '_aim_' + indexerMode + '.assets');
+                        setStatus('✅ Indexer Aim ' + indexerMode + ' đã xử lý!', 'success');
+                        showSpinner(false); document.getElementById('processIndexer').disabled = false;
+                    } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processIndexer').disabled = false; }
+                };
+                reader.onerror = function() { setStatus('❌ Lỗi đọc file', 'error'); showSpinner(false); document.getElementById('processIndexer').disabled = false; };
+                reader.readAsArrayBuffer(indexerFile);
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processIndexer').disabled = false; }
+        }, 300);
+    });
+
+    document.getElementById('clearIndexer').addEventListener('click', function() {
+        indexerFile = null; indexerValid = false;
+        document.getElementById('fileInputIndexer').value = '';
+        updateIndexerUI(null);
+        setStatus('🗑️ Đã xóa file Indexer', '');
+    });
+
+    // ---- AIM - META ----
+    const META_AIM = [
+        { find: 'Show Big Gun Base Layer', replace: 'bone_Hips . . . . . . . . . .' },
+        { find: '001D4840', replace: '. . . . . . . . .' },
+        { find: '001D4788', replace: 'Neck_bone' }
+    ];
+
+    let metaFile = null, metaValid = false;
+
+    function updateMetaUI(file) {
+        const valid = file ? file.name === 'global-metadata.dat' : false;
+        metaFile = file; metaValid = valid;
+        if (file) {
+            document.getElementById('fileNameMeta').textContent = file.name;
+            document.getElementById('fileSizeMeta').textContent = formatSize(file.size);
+            document.getElementById('dropLabelMeta').innerHTML = '📎 Đã chọn file' + (valid ? ' ✅' : ' ❌ Sai tên');
+            document.getElementById('processMeta').disabled = !valid;
+        } else {
+            document.getElementById('fileNameMeta').textContent = '';
+            document.getElementById('fileSizeMeta').textContent = '';
+            document.getElementById('dropLabelMeta').innerHTML = 'Kéo thả <strong>global-metadata.dat</strong>';
+            document.getElementById('processMeta').disabled = true;
+        }
+    }
+
+    document.getElementById('dropMeta').addEventListener('click', function() { document.getElementById('fileInputMeta').click(); });
+    document.getElementById('fileInputMeta').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) {
+            const file = this.files[0];
+            metaFile = file; metaValid = file.name === 'global-metadata.dat';
+            updateMetaUI(file);
+            setStatus(metaValid ? '✅ Đã tải Meta: ' + file.name : '❌ Sai tên. Cần: global-metadata.dat', metaValid ? 'success' : 'error');
+        }
+        this.value = '';
+    });
+    document.getElementById('dropMeta').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropMeta').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropMeta').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+            const file = e.dataTransfer.files[0];
+            metaFile = file; metaValid = file.name === 'global-metadata.dat';
+            updateMetaUI(file);
+            setStatus(metaValid ? '✅ Đã tải Meta: ' + file.name : '❌ Sai tên. Cần: global-metadata.dat', metaValid ? 'success' : 'error');
+        }
+    });
+
+    document.getElementById('processMeta').addEventListener('click', function() {
+        if (!metaFile || !metaValid) { setStatus('❌ File Meta không hợp lệ', 'error'); return; }
+        setStatus('⏳ Đang patch Global-Metadata...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        for (const rule of META_AIM) {
+                            const findBytes = new TextEncoder().encode(rule.find);
+                            const repBytes = new TextEncoder().encode(rule.replace);
+                            for (let i = 0; i <= data.length - findBytes.length; i++) {
+                                let match = true;
+                                for (let j = 0; j < findBytes.length; j++) { if (data[i + j] !== findBytes[j]) { match = false; break; } }
+                                if (match) { for (let j = 0; j < repBytes.length && j < findBytes.length; j++) { data[i + j] = repBytes[j]; } }
+                            }
+                        }
+                        const blob = new Blob([data], { type: 'application/octet-stream' });
+                        const baseName = metaFile.name.replace(/\.[^.]+$/, '');
+                        downloadFile(blob, baseName + '_patched.dat');
+                        setStatus('✅ Global-Metadata đã patch!', 'success');
+                        showSpinner(false); document.getElementById('processMeta').disabled = false;
+                    } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processMeta').disabled = false; }
+                };
+                reader.onerror = function() { setStatus('❌ Lỗi đọc file', 'error'); showSpinner(false); document.getElementById('processMeta').disabled = false; };
+                reader.readAsArrayBuffer(metaFile);
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); showSpinner(false); document.getElementById('processMeta').disabled = false; }
+        }, 300);
+    });
+
+    document.getElementById('clearMeta').addEventListener('click', function() {
+        metaFile = null; metaValid = false;
+        document.getElementById('fileInputMeta').value = '';
+        updateMetaUI(null);
+        setStatus('🗑️ Đã xóa file Meta', '');
+    });
+
+    // ---- DÒ OFFSET ----
+    let offsetFile = null;
+    let offsetData = null;
+
+    function updateOffsetUI(file) {
+        offsetFile = file;
+        if (file) {
+            document.getElementById('fileNameOffset').textContent = file.name;
+            document.getElementById('fileSizeOffset').textContent = formatSize(file.size);
+            document.getElementById('dropLabelOffset').innerHTML = '📎 Đã chọn file';
+            document.getElementById('searchBtn').disabled = false;
+            const reader = new FileReader();
+            reader.onload = function(e) { offsetData = new Uint8Array(e.target.result); setStatus('✅ Đã đọc file ' + file.name, 'success'); };
+            reader.readAsArrayBuffer(file);
+        } else {
+            document.getElementById('fileNameOffset').textContent = '';
+            document.getElementById('fileSizeOffset').textContent = '';
+            document.getElementById('dropLabelOffset').innerHTML = 'Kéo thả file cần dò';
+            document.getElementById('searchBtn').disabled = true;
+            offsetData = null;
+        }
+    }
+
+    document.getElementById('dropOffset').addEventListener('click', function() { document.getElementById('fileInputOffset').click(); });
+    document.getElementById('fileInputOffset').addEventListener('change', function(e) {
+        if (this.files && this.files.length > 0) { updateOffsetUI(this.files[0]); }
+        this.value = '';
+    });
+    document.getElementById('dropOffset').addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('dragover'); });
+    document.getElementById('dropOffset').addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('dragover'); });
+    document.getElementById('dropOffset').addEventListener('drop', function(e) {
+        e.preventDefault(); this.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) { updateOffsetUI(e.dataTransfer.files[0]); }
+    });
+
+    document.getElementById('searchBtn').addEventListener('click', function() {
+        const hexStr = document.getElementById('hexInput').value.trim();
+        if (!offsetData) { setStatus('❌ Vui lòng chọn file trước', 'error'); return; }
+        if (!hexStr) { setStatus('❌ Vui lòng nhập byte cần tìm', 'error'); return; }
+        setStatus('⏳ Đang dò offset...', ''); showSpinner(true); this.disabled = true;
+        setTimeout(() => {
+            try {
+                const searchBytes = hexToBytes(hexStr);
+                if (searchBytes.length === 0) { setStatus('❌ Byte không hợp lệ', 'error'); showSpinner(false); this.disabled = false; return; }
+                const results = [];
+                for (let i = 0; i <= offsetData.length - searchBytes.length; i++) {
+                    let match = true;
+                    for (let j = 0; j < searchBytes.length; j++) { if (offsetData[i + j] !== searchBytes[j]) { match = false; break; } }
+                    if (match) { results.push(i); }
+                }
+                const box = document.getElementById('resultOffsetBox');
+                box.classList.add('active');
+                document.getElementById('offsetStats').textContent = '🔍 Tìm thấy ' + results.length + ' kết quả cho byte: ' + hexStr;
+                let html = '';
+                const maxShow = Math.min(results.length, 50);
+                for (let i = 0; i < maxShow; i++) {
+                    const offset = formatOffset(results[i]);
+                    html += `<div class="result-item">
+                        <span class="offset">${offset}</span>
+                        <button class="copy-btn" onclick="navigator.clipboard.writeText('${offset}').then(()=>setStatus('📋 Đã copy offset: ${offset}','success'))">📋</button>
+                    </div>`;
+                }
+                if (results.length > 50) { html += `<div class="result-item" style="color:rgba(255,255,255,0.1);justify-content:center;">+ ${results.length - 50} kết quả khác</div>`; }
+                document.getElementById('offsetList').innerHTML = html;
+                setStatus('✅ Tìm thấy ' + results.length + ' kết quả', 'success');
+            } catch (err) { setStatus('❌ Lỗi: ' + err.message, 'error'); }
+            showSpinner(false); this.disabled = false;
+        }, 300);
+    });
+
+    // ---- Init ----
+    setStatus('📌 Chọn tab và file để bắt đầu', '');
+    console.log('ThanhHaiMod — Chams + Aim + Dò Offset + Playlist v6.1 loaded');
+})();
+</script>
+</body>
+</html>
